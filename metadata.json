@@ -1,0 +1,6 @@
+{
+  "name": "Deus Search",
+  "description": "Semantic MCP search engine and interactive Bluedot multi-agent pipeline workbench for the Deus knowledge base.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
