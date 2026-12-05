@@ -2,19 +2,26 @@ import { useState } from 'react';
 import {
   Archive,
   BarChart2,
+  BookOpen,
   Check,
   Copy,
   ExternalLink,
   Quote,
   ShieldCheck,
 } from 'lucide-react';
-import { SOURCE_LABELS, SourceType, ValidatedSearchResult } from '../engine/types';
+import {
+  KnowledgeDocument,
+  SOURCE_LABELS,
+  SourceType,
+  ValidatedSearchResult,
+} from '../engine/types';
 
 interface ResultCardProps {
   result: ValidatedSearchResult;
   rank: number;
   highlightTerms: string[];
   onClickTag: (tag: string) => void;
+  onOpenNote: (doc: KnowledgeDocument) => void;
 }
 
 const SOURCE_ACCENT_TEXT: Record<SourceType, string> = {
@@ -55,18 +62,20 @@ export function ResultCard({
   rank,
   highlightTerms,
   onClickTag,
+  onOpenNote,
 }: ResultCardProps) {
   const [activePanel, setActivePanel] = useState<'none' | 'score' | 'cite'>('none');
   const [copiedCite, setCopiedCite] = useState(false);
 
   const { doc, scoreBreakdown, validationStatus, resolvedUrl, formattedCitation } =
     result;
+  const isLocalVaultNote = doc.source === 'my_notes';
 
   const handleCopyCitation = async () => {
     try {
       await navigator.clipboard.writeText(formattedCitation);
     } catch {
-      // Clipboard fallback for non-HTTPS or restricted iframe contexts
+      // Clipboard fallback
     }
     setCopiedCite(true);
     window.setTimeout(() => setCopiedCite(false), 1800);
@@ -79,11 +88,11 @@ export function ResultCard({
   return (
     <article
       data-testid="search-result-card"
-      className="bg-white border border-slate-200 rounded-lg p-5 hover:border-slate-300 transition-colors"
+      className="py-5 border-b border-slate-200/80 last:border-b-0"
     >
-      {/* Top unboxed metadata row (Zero-Pill Discipline) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-1.5">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+      {/* Top unboxed breadcrumb metadata row */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
           <span className="font-mono tabular-nums text-slate-400">
             {String(rank).padStart(2, '0')}
           </span>
@@ -92,20 +101,21 @@ export function ResultCard({
             {SOURCE_LABELS[doc.source]}
           </span>
           <span aria-hidden="true">·</span>
-          <time dateTime={doc.last_modified} className="font-mono tabular-nums">
-            {doc.last_modified}
-          </time>
+          {doc.dateVerified === false ? (
+            <span className="font-mono text-slate-500">Live Web</span>
+          ) : (
+            <time dateTime={doc.last_modified} className="font-mono tabular-nums">
+              {doc.last_modified}
+            </time>
+          )}
           <span aria-hidden="true">·</span>
-          <span className="font-mono text-slate-500 truncate max-w-[260px] sm:max-w-[540px]">
-            {doc.note_path}#{doc.block_anchor}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums text-slate-500">
-            p.{doc.page_number}
+          <span className="font-mono text-slate-500 truncate max-w-[220px] sm:max-w-[460px]">
+            {isLocalVaultNote
+              ? `${doc.note_path}#${doc.block_anchor}`
+              : doc.note_path}
           </span>
         </div>
 
-        {/* Source-Validator status with explicit icon + text */}
         <div className="flex items-center gap-1 shrink-0">
           {validationStatus === 'wayback' ? (
             <span
@@ -124,45 +134,77 @@ export function ResultCard({
         </div>
       </div>
 
-      {/* Primary Title */}
-      <h3 className="text-base font-semibold text-slate-900 leading-snug mb-2">
-        {highlightText(doc.title, highlightTerms)}
+      {/* Google-style clickable Title */}
+      <h3 className="text-lg font-medium leading-snug mb-1.5">
+        {isLocalVaultNote ? (
+          <button
+            type="button"
+            onClick={() => onOpenNote(doc)}
+            className="text-left text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+          >
+            {doc.title}
+          </button>
+        ) : (
+          <a
+            href={resolvedUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+          >
+            {doc.title}
+          </a>
+        )}
       </h3>
 
       {/* Excerpt */}
-      <p className="text-sm text-slate-600 leading-relaxed mb-3.5 max-w-[75ch]">
+      <p className="text-sm text-slate-600 leading-relaxed mb-2.5 max-w-[72ch]">
         {highlightText(doc.excerpt, highlightTerms)}
       </p>
 
-      {/* Bottom Metadata + Functional Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-          <span className="font-mono tabular-nums font-semibold text-slate-800">
+      {/* Quiet bottom metadata + inline tools */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="font-mono tabular-nums text-slate-700 font-medium">
             Score {scoreBreakdown.total.toFixed(1)}
           </span>
-          <span aria-hidden="true">·</span>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            {doc.tags.map((tag, i) => (
-              <span key={tag} className="inline-flex items-center gap-2">
-                {i > 0 && <span aria-hidden="true">/</span>}
-                <button
-                  type="button"
-                  onClick={() => onClickTag(tag)}
-                  className="font-mono text-slate-500 hover:text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
-                >
-                  {tag}
-                </button>
-              </span>
-            ))}
-          </div>
+          {doc.tags.length > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                {doc.tags.slice(0, 5).map((tag, i) => (
+                  <span key={tag} className="inline-flex items-center gap-2">
+                    {i > 0 && <span aria-hidden="true">/</span>}
+                    <button
+                      type="button"
+                      onClick={() => onClickTag(tag)}
+                      className="font-mono text-slate-500 hover:text-blue-700 hover:underline rounded"
+                    >
+                      {tag}
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
+          {isLocalVaultNote && (
+            <button
+              type="button"
+              onClick={() => onOpenNote(doc)}
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 rounded transition-colors whitespace-nowrap"
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              Read
+            </button>
+          )}
+
           <button
             type="button"
             aria-expanded={activePanel === 'score'}
             onClick={() => togglePanel('score')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+            className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
               activePanel === 'score'
                 ? 'bg-slate-900 text-white'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -176,7 +218,7 @@ export function ResultCard({
             type="button"
             aria-expanded={activePanel === 'cite'}
             onClick={() => togglePanel('cite')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+            className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
               activePanel === 'cite'
                 ? 'bg-blue-600 text-white'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -186,21 +228,23 @@ export function ResultCard({
             Cite
           </button>
 
-          <a
-            href={resolvedUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-          >
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-            Source
-          </a>
+          {!isLocalVaultNote && (
+            <a
+              href={resolvedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 rounded transition-colors whitespace-nowrap"
+            >
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              Open
+            </a>
+          )}
         </div>
       </div>
 
-      {/* Expandable Result-Ranker Breakdown (flat hairline section, no nested card) */}
+      {/* Expandable Result-Ranker Breakdown */}
       {activePanel === 'score' && (
-        <div className="mt-3 pt-3 border-t border-slate-100">
+        <div className="mt-3 pt-3 border-t border-slate-100 bg-slate-50/70 rounded-md p-3.5">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-2.5">
             <span className="font-medium text-slate-700">
               Result-Ranker Composite Breakdown
@@ -228,7 +272,7 @@ export function ResultCard({
                     {metric.value.toFixed(1)}/{metric.max}
                   </span>
                 </div>
-                <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-1.5 w-full bg-slate-200/70 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-blue-600 rounded-full"
                     style={{ width: `${Math.min(100, (metric.value / metric.max) * 100)}%` }}
@@ -259,7 +303,7 @@ export function ResultCard({
             <button
               type="button"
               onClick={handleCopyCitation}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded transition-colors"
             >
               {copiedCite ? (
                 <>

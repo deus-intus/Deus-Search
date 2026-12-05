@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { X } from 'lucide-react';
-import { DEFAULT_REFERENCE_DATE } from '../engine/corpus';
+import { getTodayIsoDate } from '../engine/corpus';
 import { ALL_SOURCES, KnowledgeDocument, SOURCE_LABELS, SourceType } from '../engine/types';
 
 interface AddNoteModalProps {
@@ -55,8 +55,8 @@ export function AddNoteModal({
       body: `${cleanTitle}. ${cleanExcerpt}`,
       source,
       tags: tags.length > 0 ? tags : ['knowledge_vault'],
-      last_modified: DEFAULT_REFERENCE_DATE,
-      url: `https://deus.local/${cleanPath}#sec-1`,
+      last_modified: getTodayIsoDate(),
+      url: `obsidian://open?file=${encodeURIComponent(cleanPath)}`,
       http_status: 200,
     };
 

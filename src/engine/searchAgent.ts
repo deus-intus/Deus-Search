@@ -115,11 +115,13 @@ export function executeSearchAgent(
     if (filters.sources.length > 0 && !filters.sources.includes(doc.source)) {
       return false;
     }
-    if (parsed.effectiveDateRange.start && doc.last_modified < parsed.effectiveDateRange.start) {
-      return false;
-    }
-    if (parsed.effectiveDateRange.end && doc.last_modified > parsed.effectiveDateRange.end) {
-      return false;
+    if (doc.dateVerified !== false) {
+      if (parsed.effectiveDateRange.start && doc.last_modified < parsed.effectiveDateRange.start) {
+        return false;
+      }
+      if (parsed.effectiveDateRange.end && doc.last_modified > parsed.effectiveDateRange.end) {
+        return false;
+      }
     }
     if (filters.tags.length > 0) {
       const hasAnyTag = filters.tags.some((t) => doc.tags.includes(t));
@@ -128,7 +130,7 @@ export function executeSearchAgent(
     return true;
   });
 
-  // Browse-all mode when query is empty (shows full filtered knowledge base so Load More works cleanly)
+  // Empty query returns connected vault notes if any
   if (parsed.expandedVariants.length === 0) {
     return {
       candidates: eligibleDocs.map((doc) => ({
@@ -147,9 +149,11 @@ export function executeSearchAgent(
   for (const variant of parsed.expandedVariants) {
     const variantHits: Array<{ doc: KnowledgeDocument; score: number }> = [];
     for (const doc of eligibleDocs) {
-      const score = scoreDocumentForVariant(doc, variant, idfMap, avgDocLen);
-      if (score > 0.15) {
-        variantHits.push({ doc, score });
+      const rawScore = scoreDocumentForVariant(doc, variant, idfMap, avgDocLen);
+      const effectiveScore =
+        doc.dateVerified === false ? Math.max(rawScore, 1.5) : rawScore;
+      if (effectiveScore > 0.15) {
+        variantHits.push({ doc, score: effectiveScore });
       }
     }
 

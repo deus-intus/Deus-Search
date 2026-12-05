@@ -1,4 +1,4 @@
-import { DEFAULT_REFERENCE_DATE } from './corpus';
+import { getTodayIsoDate } from './corpus';
 import { attachCitations } from './citeGenerator';
 import { parseNaturalLanguageQuery } from './queryParser';
 import { executeResultRanker } from './resultRanker';
@@ -46,7 +46,7 @@ export function runSearchPipelineSync(
   corpus: KnowledgeDocument[],
   query: string,
   filters: SearchFilters,
-  referenceDateIso: string = DEFAULT_REFERENCE_DATE
+  referenceDateIso: string = getTodayIsoDate()
 ): PipelineExecutionResult {
   const t0 = performance.now();
   const clientRequest = buildClientRequest(query, filters);

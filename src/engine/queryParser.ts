@@ -1,5 +1,5 @@
 import { DateRange, McpServerInput, ParsedQuery, SearchFilters } from './types';
-import { DEFAULT_REFERENCE_DATE } from './corpus';
+import { getTodayIsoDate } from './corpus';
 
 const STOP_WORDS = new Set([
   'the',
@@ -114,7 +114,7 @@ function subtractDays(isoRef: string, days: number): string {
 
 export function extractRelativeDate(
   rawQuery: string,
-  referenceDateIso: string = DEFAULT_REFERENCE_DATE
+  referenceDateIso: string = getTodayIsoDate()
 ): { dateRange: DateRange | null; phrase: string | null; strippedQuery: string } {
   const refYear = Number(referenceDateIso.slice(0, 4));
   let working = rawQuery;
@@ -178,7 +178,7 @@ export function extractRelativeDate(
 export function parseNaturalLanguageQuery(
   rawQuery: string,
   filters: SearchFilters,
-  referenceDateIso: string = DEFAULT_REFERENCE_DATE
+  referenceDateIso: string = getTodayIsoDate()
 ): { parsed: ParsedQuery; mcpInput: McpServerInput } {
   const { dateRange: inferredDateRange, phrase: inferredDatePhrase, strippedQuery } =
     extractRelativeDate(rawQuery, referenceDateIso);

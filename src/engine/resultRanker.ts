@@ -5,7 +5,7 @@ import {
   SearchFilters,
   SourceType,
 } from './types';
-import { DEFAULT_REFERENCE_DATE } from './corpus';
+import { getTodayIsoDate } from './corpus';
 
 /**
  * Source authority order per architecture spec:
@@ -46,7 +46,7 @@ export function executeResultRanker(
   candidates: SearchCandidate[],
   filters: SearchFilters,
   expandedVariants: string[],
-  referenceDateIso: string = DEFAULT_REFERENCE_DATE
+  referenceDateIso: string = getTodayIsoDate()
 ): RankedSearchResult[] {
   const maxRawBm25 = Math.max(
     1,
@@ -78,10 +78,15 @@ export function executeResultRanker(
     tagBonus = roundOne(Math.min(30, tagBonus));
 
     // 3. 20% recency bonus (+10 if modified in last 90 days + 0..10 decay over 3 years)
-    const ageDays = daysBetween(doc.last_modified, referenceDateIso);
-    const within90DaysBonus = ageDays <= 90 ? 10 : 0;
-    const decayScore = Math.max(0, 10 * (1 - ageDays / 1095));
-    const recencyBonus = roundOne(Math.min(20, within90DaysBonus + decayScore));
+    let recencyBonus: number;
+    if (doc.dateVerified === false) {
+      recencyBonus = 10;
+    } else {
+      const ageDays = daysBetween(doc.last_modified, referenceDateIso);
+      const within90DaysBonus = ageDays <= 90 ? 10 : 0;
+      const decayScore = Math.max(0, 10 * (1 - ageDays / 1095));
+      recencyBonus = roundOne(Math.min(20, within90DaysBonus + decayScore));
+    }
 
     // 4. 10% source authority
     const sourceAuthority = SOURCE_AUTHORITY_POINTS[doc.source];

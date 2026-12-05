@@ -21,7 +21,11 @@ export function formatResultCitation(doc: KnowledgeDocument): string {
   const truncatedExcerpt =
     rawExcerpt.length > 200 ? `${rawExcerpt.slice(0, 197).trimEnd()}...` : rawExcerpt;
 
-  return `[${doc.title}](${doc.note_path}#${doc.block_anchor}) — *${sourceLabel}* — *${doc.last_modified}*\n\n> ${truncatedExcerpt}`;
+  const target =
+    doc.dateVerified === false ? doc.url : `${doc.note_path}#${doc.block_anchor}`;
+  const dateLabel = doc.dateVerified === false ? 'Live Web' : doc.last_modified;
+
+  return `[${doc.title}](${target}) — *${sourceLabel}* — *${dateLabel}*\n\n> ${truncatedExcerpt}`;
 }
 
 export function attachCitations(
@@ -101,10 +105,10 @@ export function serializeSearchToParams(
   ) {
     params.set('sources', filters.sources.join(','));
   }
-  if (filters.dateRange.start && filters.dateRange.start !== '2020-01-01') {
+  if (filters.dateRange.start) {
     params.set('from', filters.dateRange.start);
   }
-  if (filters.dateRange.end && filters.dateRange.end !== '2026-12-31') {
+  if (filters.dateRange.end) {
     params.set('to', filters.dateRange.end);
   }
   if (filters.tags.length > 0) {

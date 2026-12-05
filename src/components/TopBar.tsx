@@ -1,6 +1,6 @@
 import { Check, Download, Share2 } from 'lucide-react';
 
-export type ActiveTab = 'search' | 'pipeline' | 'mcp';
+export type ActiveTab = 'search' | 'vault' | 'pipeline' | 'mcp';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -12,6 +12,7 @@ interface TopBarProps {
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
   { id: 'search', label: 'Search' },
+  { id: 'vault', label: 'Vault' },
   { id: 'pipeline', label: 'Agent Pipeline' },
   { id: 'mcp', label: 'MCP Inspector' },
 ];

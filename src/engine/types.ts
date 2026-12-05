@@ -34,6 +34,7 @@ export interface KnowledgeDocument {
   source: SourceType;
   tags: string[];
   last_modified: string; // ISO YYYY-MM-DD
+  dateVerified?: boolean; // false when external web grounding has no structured publish date
   url: string;
   http_status: 200 | 404 | 503;
   wayback_url?: string;
